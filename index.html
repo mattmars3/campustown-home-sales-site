@@ -1,31 +1,103 @@
 <!DOCTYPE html>
-<!-- A placeholder from the Home Sales template. Replace this file with your site's first page. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Under construction</title>
-  <!-- An empty icon, so the browser doesn't log an error looking for favicon.ico -->
+  <meta name="description" content="A comparison of home prices and days on market across college towns.">
+  <title>College-town home sales</title>
   <link rel="icon" href="data:,">
-  <style>
-    :root { color-scheme: light dark; }
-    body {
-      max-width: 40rem;
-      margin: 0 auto;
-      padding: 3rem 1rem;
-      font-family: system-ui, sans-serif;
-      line-height: 1.5;
-    }
-    footer { margin-top: 3rem; font-size: 0.875rem; opacity: 0.75; }
-  </style>
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
 </head>
 <body>
-  <main>
-    <h1>This site is under construction</h1>
-    <p>It will show findings from the College-town home sales dataset.</p>
+  <header class="site-header">
+    <div class="container header-content">
+      <p class="eyebrow">College-town home sales · 2026</p>
+      <h1>What does housing look like around college campuses?</h1>
+      <p class="intro">
+        Compare sale prices and time on market across the college towns in this collection of completed home sales.
+      </p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="summary-section" aria-labelledby="summary-heading">
+      <div class="section-heading">
+        <p class="eyebrow">At a glance</p>
+        <h2 id="summary-heading">The dataset</h2>
+      </div>
+      <div id="summary-cards" class="summary-cards" aria-live="polite">
+        <p class="loading">Loading the summary…</p>
+      </div>
+    </section>
+
+    <section class="comparison-section" aria-labelledby="comparison-heading">
+      <div class="section-heading section-heading-with-controls">
+        <div>
+          <p class="eyebrow">Explore the results</p>
+          <h2 id="comparison-heading">Compare cities</h2>
+          <p class="section-description">Select a column heading to sort the table. Medians are used so unusually high or low sales have less influence.</p>
+        </div>
+        <label class="search-label" for="city-search">
+          Find a city
+          <input id="city-search" type="search" placeholder="Search cities…" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <caption id="table-caption">City-level home sale summary</caption>
+          <thead>
+            <tr>
+              <th scope="col"><button class="sort-button" data-sort="city" aria-label="Sort by city">City <span aria-hidden="true">↕</span></button></th>
+              <th scope="col" class="numeric"><button class="sort-button" data-sort="sales_count" aria-label="Sort by sales">Sales <span aria-hidden="true">↕</span></button></th>
+              <th scope="col" class="numeric"><button class="sort-button" data-sort="median_sale_price" aria-label="Sort by median sale price">Median sale price <span aria-hidden="true">↕</span></button></th>
+              <th scope="col" class="numeric"><button class="sort-button" data-sort="median_days_on_market" aria-label="Sort by median days on market">Median days on market <span aria-hidden="true">↕</span></button></th>
+            </tr>
+          </thead>
+          <tbody id="city-table-body">
+            <tr><td colspan="4" class="loading">Loading city results…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p id="table-status" class="table-status" aria-live="polite"></p>
+    </section>
+
+    <section class="notes-section" aria-labelledby="notes-heading">
+      <div class="section-heading">
+        <p class="eyebrow">Read the fine print</p>
+        <h2 id="notes-heading">How to read these numbers</h2>
+      </div>
+      <div class="notes-grid">
+        <article class="note-card">
+          <h3>Sale price</h3>
+          <p>The median sale price excludes sales below $1,000, which the dataset identifies as implausible. The analysis keeps the remaining reported prices as collected.</p>
+        </article>
+        <article class="note-card">
+          <h3>Days on market</h3>
+          <p>This is the number of days from listing to contract. It is calculated only when both dates are present; a missing date is not treated as zero.</p>
+        </article>
+        <article class="note-card">
+          <h3>What a sale represents</h3>
+          <p>Each row is a completed sale. Repeated street addresses remain separate because they can represent different units or separate sales.</p>
+        </article>
+        <article class="note-card">
+          <h3>Data limitations</h3>
+          <p>Values were reported by the collection source and were not independently verified. Property type is not used because it is unreliable in this dataset.</p>
+        </article>
+      </div>
+    </section>
+
+    <div id="error-message" class="error-message" role="alert" hidden>
+      The summary could not be loaded. Please refresh the page and try again.
+    </div>
   </main>
-  <footer>
-    <p>Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong>Source:</strong> College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
+      <p>Summary generated from <code>data/college_town_home_sales.csv</code>.</p>
+    </div>
   </footer>
 </body>
 </html>

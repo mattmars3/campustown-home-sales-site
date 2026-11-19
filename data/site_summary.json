@@ -1,0 +1,179 @@
+{
+  "source": "data/college_town_home_sales.csv",
+  "total_sales": 35442,
+  "cities_count": 18,
+  "states_count": 11,
+  "universities_count": 11,
+  "price_eligible_sales": 35438,
+  "median_sale_price": 410000,
+  "days_on_market_sales": 28042,
+  "median_days_on_market": 11,
+  "missing_list_date": 6180,
+  "missing_contract_date": 6528,
+  "missing_sale_date": 6,
+  "sales_below_1000": 4,
+  "cities": [
+    {
+      "city": "Ann Arbor",
+      "state": "MI",
+      "sales_count": 3021,
+      "price_eligible_sales": 3020,
+      "median_sale_price": 571000,
+      "days_on_market_sales": 2450,
+      "median_days_on_market": 7
+    },
+    {
+      "city": "Athens",
+      "state": "GA",
+      "sales_count": 2814,
+      "price_eligible_sales": 2813,
+      "median_sale_price": 370000,
+      "days_on_market_sales": 2279,
+      "median_days_on_market": 27
+    },
+    {
+      "city": "Carrboro",
+      "state": "NC",
+      "sales_count": 208,
+      "price_eligible_sales": 208,
+      "median_sale_price": 601250,
+      "days_on_market_sales": 149,
+      "median_days_on_market": 7
+    },
+    {
+      "city": "Champaign",
+      "state": "IL",
+      "sales_count": 2286,
+      "price_eligible_sales": 2286,
+      "median_sale_price": 240000,
+      "days_on_market_sales": 1784,
+      "median_days_on_market": 7
+    },
+    {
+      "city": "Chapel Hill",
+      "state": "NC",
+      "sales_count": 2716,
+      "price_eligible_sales": 2716,
+      "median_sale_price": 735000,
+      "days_on_market_sales": 2205,
+      "median_days_on_market": 10
+    },
+    {
+      "city": "Charlottesville",
+      "state": "VA",
+      "sales_count": 2775,
+      "price_eligible_sales": 2774,
+      "median_sale_price": 615000,
+      "days_on_market_sales": 2056,
+      "median_days_on_market": 7
+    },
+    {
+      "city": "Davis",
+      "state": "CA",
+      "sales_count": 941,
+      "price_eligible_sales": 941,
+      "median_sale_price": 889000,
+      "days_on_market_sales": 792,
+      "median_days_on_market": 11
+    },
+    {
+      "city": "Gainesville",
+      "state": "FL",
+      "sales_count": 5477,
+      "price_eligible_sales": 5477,
+      "median_sale_price": 350000,
+      "days_on_market_sales": 4372,
+      "median_days_on_market": 25
+    },
+    {
+      "city": "Iowa City",
+      "state": "IA",
+      "sales_count": 1909,
+      "price_eligible_sales": 1909,
+      "median_sale_price": 342000,
+      "days_on_market_sales": 1248,
+      "median_days_on_market": 23.5
+    },
+    {
+      "city": "Lafayette",
+      "state": "IN",
+      "sales_count": 3057,
+      "price_eligible_sales": 3057,
+      "median_sale_price": 260000,
+      "days_on_market_sales": 2604,
+      "median_days_on_market": 9
+    },
+    {
+      "city": "Madison",
+      "state": "WI",
+      "sales_count": 5061,
+      "price_eligible_sales": 5061,
+      "median_sale_price": 421000,
+      "days_on_market_sales": 4068,
+      "median_days_on_market": 7
+    },
+    {
+      "city": "Middleton",
+      "state": "WI",
+      "sales_count": 645,
+      "price_eligible_sales": 645,
+      "median_sale_price": 611000,
+      "days_on_market_sales": 560,
+      "median_days_on_market": 8
+    },
+    {
+      "city": "Newberry",
+      "state": "FL",
+      "sales_count": 152,
+      "price_eligible_sales": 152,
+      "median_sale_price": 439995,
+      "days_on_market_sales": 133,
+      "median_days_on_market": 87
+    },
+    {
+      "city": "Pittsboro",
+      "state": "NC",
+      "sales_count": 92,
+      "price_eligible_sales": 92,
+      "median_sale_price": 876985.5,
+      "days_on_market_sales": 57,
+      "median_days_on_market": 38
+    },
+    {
+      "city": "Savoy",
+      "state": "IL",
+      "sales_count": 247,
+      "price_eligible_sales": 247,
+      "median_sale_price": 402700,
+      "days_on_market_sales": 212,
+      "median_days_on_market": 10.5
+    },
+    {
+      "city": "State College",
+      "state": "PA",
+      "sales_count": 1351,
+      "price_eligible_sales": 1350,
+      "median_sale_price": 430000,
+      "days_on_market_sales": 908,
+      "median_days_on_market": 8
+    },
+    {
+      "city": "Urbana",
+      "state": "IL",
+      "sales_count": 1131,
+      "price_eligible_sales": 1131,
+      "median_sale_price": 229900,
+      "days_on_market_sales": 872,
+      "median_days_on_market": 8
+    },
+    {
+      "city": "West Lafayette",
+      "state": "IN",
+      "sales_count": 1559,
+      "price_eligible_sales": 1559,
+      "median_sale_price": 379900,
+      "days_on_market_sales": 1293,
+      "median_days_on_market": 11
+    }
+  ]
+}
