@@ -1,32 +1,50 @@
-# College-town home sales
+# CampusTown Home Sales
 
-## What this site is for
+## What this site answers
 
-This site helps readers compare sale prices and time on market across the college towns in the College-town home sales dataset. It is intended as a concise overview for anyone comparing housing markets around college campuses.
+CampusTown Home Sales is an interactive report about 35,442 completed home sales around college campuses. It answers ten questions about city prices, campus-area changes, days on market, property taxes, bedroom counts, monthly sales, and distance to campus.
 
-The site is a static HTML, CSS, and JavaScript page. It reads `data/site_summary.json`, which keeps the browser from processing the full CSV.
+The site also includes filters for city, campus area, year, bedrooms, price, living area, garage, basement, and fireplace. Visitors can compare filtered results, select a location on the map, switch themes, and copy a URL containing their current filter settings.
 
-## Live site
+## Run locally
 
-Enable GitHub Pages with the `GitHub Actions` source in repository settings. The existing workflow publishes the repository root.
-
-## Data notes
-
-- Total sales counts include every row in the CSV; rows are not deduplicated by street address.
-- Median sale price excludes sales below `$1,000`, which the data description identifies as implausible.
-- Days on market is `contract_date - list_date` and is calculated only when both dates are present. A missing date is not treated as zero.
-- The site uses medians rather than averages because the data includes extreme sale prices and long days-on-market values.
-- The source values were collected in March 2026 and were not independently verified. `home_type` is not used because it is unreliable.
-
-Regenerate the summary with:
+The site is static and needs a local web server so the browser can load the CSV. With Python installed:
 
 ```bash
-uv run --project scripts python scripts/create_summary.py
+make serve
 ```
 
-## Tools we used
+Then open <http://localhost:8000>.
 
-Plain HTML, CSS, and JavaScript; Python standard library; and `uv` for running the summary script.
+You can choose another port with `make serve PORT=8080`.
+
+## Data and methods
+
+- The source is `data/college_town_home_sales.csv`.
+- Valid-price questions use sale prices from `$10,000` through `$5,000,000`, inclusive.
+- Q2 and the all-row portion of Q3 intentionally use all rows.
+- Days on market is `contract_date - list_date`, and rows missing either date are excluded.
+- `listing_id` is the row key; repeated street addresses are retained.
+- Blank garage, basement, and fireplace fields are treated as unknown rather than no.
+- The source values were collected in March 2026 and were not independently verified.
+
+The fixed Q1–Q6 results are generated with:
+
+```bash
+uv run --project scripts python scripts/calculate_part1.py
+```
+
+That command writes `data/part1_answers.json`. The original dataset files are never modified.
+
+Validate representative Q7–Q10 calculations independently with:
+
+```bash
+uv run --project scripts python scripts/validate_dynamic.py
+```
+
+## Technology
+
+The site uses plain HTML, CSS, and JavaScript, with Python standard-library scripts for reproducible calculations. It uses Papa Parse as an optional CSV loader with a built-in fallback parser, and a lightweight SVG location map rendered from the dataset’s median city coordinates.
 
 ## Citation
 

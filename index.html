@@ -3,100 +3,137 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A comparison of home prices and days on market across college towns.">
-  <title>College-town home sales</title>
-  <link rel="icon" href="data:,">
+  <meta name="description" content="A data-driven report on home sales around college campuses.">
+  <title>CampusTown Home Sales</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.3/papaparse.min.js"></script>
   <script src="script.js" defer></script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-content">
-      <p class="eyebrow">College-town home sales · 2026</p>
-      <h1>What does housing look like around college campuses?</h1>
-      <p class="intro">
-        Compare sale prices and time on market across the college towns in this collection of completed home sales.
-      </p>
+  <header class="hero">
+    <div class="container hero-inner">
+      <p class="eyebrow">CampusTown · Part 2 analysis</p>
+      <h1>How does housing change from campus to campus?</h1>
+      <p class="hero-copy">A data-driven look at price, taxes, and time on market across 35,442 completed home sales in college towns across the United States.</p>
+      <a class="hero-link" href="#questions">Explore the questions <span aria-hidden="true">↓</span></a>
     </div>
   </header>
 
   <main class="container">
-    <section class="summary-section" aria-labelledby="summary-heading">
-      <div class="section-heading">
-        <p class="eyebrow">At a glance</p>
-        <h2 id="summary-heading">The dataset</h2>
+    <section class="intro-grid" aria-labelledby="overview-heading">
+      <div>
+        <p class="eyebrow">The dataset</p>
+        <h2 id="overview-heading">A national comparison with local detail.</h2>
       </div>
-      <div id="summary-cards" class="summary-cards" aria-live="polite">
-        <p class="loading">Loading the summary…</p>
-      </div>
+      <p class="lede">The sections below answer ten business questions using consistent rules. Q1–Q6 show the full dataset; the exploration controls let you investigate filtered markets and custom Q7–Q10 settings.</p>
     </section>
 
-    <section class="comparison-section" aria-labelledby="comparison-heading">
-      <div class="section-heading section-heading-with-controls">
-        <div>
-          <p class="eyebrow">Explore the results</p>
-          <h2 id="comparison-heading">Compare cities</h2>
-          <p class="section-description">Select a column heading to sort the table. Medians are used so unusually high or low sales have less influence.</p>
+    <section class="metric-grid" id="metrics" aria-label="Dataset summary">
+      <div class="metric-card"><span>Matching sales</span><strong id="metric-sales">—</strong></div>
+      <div class="metric-card"><span>Median sale price</span><strong id="metric-price">—</strong></div>
+      <div class="metric-card"><span>Median days on market</span><strong id="metric-days">—</strong></div>
+      <div class="metric-card"><span>Valid price scope</span><strong>$10k–$5m</strong></div>
+    </section>
+
+    <section class="explorer" aria-labelledby="explorer-heading">
+      <div class="section-heading">
+        <p class="eyebrow">Explore the data</p>
+        <h2 id="explorer-heading">Make the comparison your own.</h2>
+        <p class="section-copy">These controls update the key numbers, table, and interactive questions. Q1–Q6 above always use the full dataset.</p>
+      </div>
+      <div class="control-panel">
+        <div class="control-grid">
+          <label>Campus area<select id="filter-campus"><option value="">All campus areas</option></select></label>
+          <label>City<select id="filter-city"><option value="">All cities</option></select></label>
+          <label>Year<select id="filter-year"><option value="">All years</option></select></label>
+          <label>Bedrooms<select id="filter-beds"><option value="">Any bedrooms</option></select></label>
+          <label>Minimum price<input id="filter-min-price" type="number" min="10000" step="1000" placeholder="$10,000"></label>
+          <label>Maximum price<input id="filter-max-price" type="number" min="10000" step="1000" placeholder="$5,000,000"></label>
+          <label>Minimum living area<input id="filter-min-area" type="number" min="0" step="100" placeholder="Any"></label>
+          <label>Maximum living area<input id="filter-max-area" type="number" min="0" step="100" placeholder="Any"></label>
+          <label>Garage<select id="filter-garage"><option value="any">Any</option><option value="yes">Yes</option><option value="no">No</option><option value="unknown">Unknown</option></select></label>
+          <label>Basement<select id="filter-basement"><option value="any">Any</option><option value="yes">Yes</option><option value="no">No</option><option value="unknown">Unknown</option></select></label>
+          <label>Fireplace<select id="filter-fireplace"><option value="any">Any</option><option value="yes">Yes</option><option value="no">No</option><option value="unknown">Unknown</option></select></label>
         </div>
-        <label class="search-label" for="city-search">
-          Find a city
-          <input id="city-search" type="search" placeholder="Search cities…" autocomplete="off">
-        </label>
+        <div class="range-control"><div><strong>Living area range</strong><span id="area-range-label">Any size</span></div><div class="range-inputs"><input id="filter-area-min-range" type="range" min="0" max="10000" step="100" value="0" aria-label="Minimum living area slider"><input id="filter-area-max-range" type="range" min="0" max="10000" step="100" value="10000" aria-label="Maximum living area slider"></div></div>
+        <div class="control-actions"><button id="reset-filters" type="button">Reset filters</button><button id="theme-toggle" type="button">Use dark mode</button><span id="data-status" aria-live="polite">Loading full dataset…</span></div>
       </div>
-
-      <div class="table-wrap">
-        <table>
-          <caption id="table-caption">City-level home sale summary</caption>
-          <thead>
-            <tr>
-              <th scope="col"><button class="sort-button" data-sort="city" aria-label="Sort by city">City <span aria-hidden="true">↕</span></button></th>
-              <th scope="col" class="numeric"><button class="sort-button" data-sort="sales_count" aria-label="Sort by sales">Sales <span aria-hidden="true">↕</span></button></th>
-              <th scope="col" class="numeric"><button class="sort-button" data-sort="median_sale_price" aria-label="Sort by median sale price">Median sale price <span aria-hidden="true">↕</span></button></th>
-              <th scope="col" class="numeric"><button class="sort-button" data-sort="median_days_on_market" aria-label="Sort by median days on market">Median days on market <span aria-hidden="true">↕</span></button></th>
-            </tr>
-          </thead>
-          <tbody id="city-table-body">
-            <tr><td colspan="4" class="loading">Loading city results…</td></tr>
-          </tbody>
-        </table>
+      <div class="results-panel">
+        <div class="table-heading"><h3>Filtered sales by city</h3><span id="table-status"></span></div>
+        <div class="table-wrap"><table id="results-table"><thead><tr><th><button data-sort="city">City <span class="sort-icon" aria-hidden="true"></span></button></th><th><button data-sort="sales">Sales <span class="sort-icon" aria-hidden="true"></span></button></th><th><button data-sort="medianPrice">Median sale price <span class="sort-icon" aria-hidden="true"></span></button></th><th><button data-sort="medianDays">Median days <span class="sort-icon" aria-hidden="true"></span></button></th></tr></thead><tbody><tr><td colspan="4" class="loading">Loading results…</td></tr></tbody></table></div>
       </div>
-      <p id="table-status" class="table-status" aria-live="polite"></p>
     </section>
 
-    <section class="notes-section" aria-labelledby="notes-heading">
+    <section class="map-section" aria-labelledby="map-heading">
+      <div class="section-heading"><p class="eyebrow">Location filter</p><h2 id="map-heading">Start with a place.</h2><p class="section-copy">Select a city marker to filter the exploration table and key numbers. Marker positions are the median coordinates of that city’s sales.</p></div>
+      <div id="sales-map" class="sales-map" role="img" aria-label="Map of cities in the dataset"></div>
+      <p id="map-status" class="map-status" aria-live="polite">Loading map…</p>
+    </section>
+
+    <section class="dynamic-section" aria-labelledby="dynamic-heading">
+      <div class="section-heading"><p class="eyebrow">Interactive questions</p><h2 id="dynamic-heading">Ask a more specific question.</h2></div>
+      <div class="dynamic-grid">
+        <article class="dynamic-card"><div class="dynamic-controls"><span class="question-tag">Q7</span><label>Bedrooms<select id="q7-beds"></select></label></div><h3>Which city has the lowest median price?</h3><p id="q7-answer" class="answer">Loading…</p><div id="q7-chart" class="mini-chart"></div></article>
+        <article class="dynamic-card"><div class="dynamic-controls"><span class="question-tag">Q8</span><label>Price range<input id="q8-min" type="number" value="10000" step="1000" aria-label="Q8 minimum price"> to <input id="q8-max" type="number" value="500000" step="1000" aria-label="Q8 maximum price"></label></div><h3>Which city has the shortest median time on market?</h3><p id="q8-answer" class="answer">Loading…</p><div id="q8-chart" class="mini-chart"></div></article>
+        <article class="dynamic-card"><div class="dynamic-controls"><span class="question-tag">Q9</span><label>City<select id="q9-city"></select></label><label>Year<select id="q9-year"></select></label></div><h3>When do sales happen?</h3><p id="q9-answer" class="answer">Loading…</p><div id="q9-chart" class="mini-chart"></div></article>
+        <article class="dynamic-card"><div class="dynamic-controls"><span class="question-tag">Q10</span><label>Campus<select id="q10-campus"></select></label><label>Maximum budget<input id="q10-budget" type="number" value="400000" step="1000"></label><label>Minimum bedrooms<input id="q10-beds" type="number" value="2" min="0" step="1"></label></div><h3>How close is the selected market?</h3><p id="q10-answer" class="answer">Loading…</p><div id="q10-chart" class="mini-chart"></div></article>
+      </div>
+    </section>
+
+    <section id="questions" class="questions" aria-labelledby="questions-heading">
       <div class="section-heading">
-        <p class="eyebrow">Read the fine print</p>
-        <h2 id="notes-heading">How to read these numbers</h2>
+        <p class="eyebrow">The questions</p>
+        <h2 id="questions-heading">What the sales data says</h2>
+        <p class="section-copy">Prices use the inclusive $10,000–$5,000,000 scope unless a question says otherwise. Values are calculated from the source data and rounded for display.</p>
       </div>
-      <div class="notes-grid">
-        <article class="note-card">
-          <h3>Sale price</h3>
-          <p>The median sale price excludes sales below $1,000, which the dataset identifies as implausible. The analysis keeps the remaining reported prices as collected.</p>
+      <div id="question-list" class="question-list">
+        <p class="loading">Loading the analysis…</p>
+      </div>
+    </section>
+
+    <section class="insights-section" aria-labelledby="insights-heading">
+      <div class="section-heading">
+        <p class="eyebrow">Insights</p>
+        <h2 id="insights-heading">What to keep in mind</h2>
+      </div>
+      <div class="insight-grid">
+        <article class="insight-card">
+          <span class="question-tag">P1 · Data quality</span>
+          <h3>Extreme prices matter most to means.</h3>
+          <p>The data contains 40 sales below $10,000 and 31 above $5,000,000. I treated those 71 rows as outside the valid-price scope for comparable price questions, rather than silently deleting them from every analysis. Across all 35,442 rows, the mean sale price is $509,380 while the median is $410,000. After applying the required $10,000–$5,000,000 rule to 35,371 sales, the mean falls to $500,972 while the median remains $410,000.</p>
+          <p class="coming-soon">This is why Q2 explicitly uses all rows and Q3 shows both rankings: the extreme values pull means upward and can change a city’s rank. I kept the excluded records visible in the methods discussion so the rule is reproducible rather than presenting the cleaned result as if it were the entire source. The median’s stability is useful here, but it does not make the underlying records disappear.</p>
         </article>
-        <article class="note-card">
-          <h3>Days on market</h3>
-          <p>This is the number of days from listing to contract. It is calculated only when both dates are present; a missing date is not treated as zero.</p>
-        </article>
-        <article class="note-card">
-          <h3>What a sale represents</h3>
-          <p>Each row is a completed sale. Repeated street addresses remain separate because they can represent different units or separate sales.</p>
-        </article>
-        <article class="note-card">
-          <h3>Data limitations</h3>
-          <p>Values were reported by the collection source and were not independently verified. Property type is not used because it is unreliable in this dataset.</p>
+        <article class="insight-card">
+          <span class="question-tag">P2 · Working with an agent</span>
+          <h3>Fast drafts still need human checks.</h3>
+          <p>Using a coding agent was faster than starting with a blank pandas notebook for the first website structure: one request produced the page sections, reusable chart functions, and a Python script that writes the Q1–Q6 results. The agent also made mistakes that a notebook workflow would have exposed differently. The existing Part 1 summary used a $1,000 minimum, but the Part 2 instructions required a $10,000–$5,000,000 scope, so I had to separate the new calculations and verify the counts. Later, the dropdowns appeared empty because the page relied on an external CSV parser; that was caught in the browser and fixed with a built-in fallback parser.</p>
+          <p class="coming-soon">I prefer the coding-agent workflow for building and revising the public site, but I would still use pandas or SQL for an independent numerical check. That combination gives the agent room to handle presentation while keeping the analysis accountable.</p>
         </article>
       </div>
     </section>
 
-    <div id="error-message" class="error-message" role="alert" hidden>
-      The summary could not be loaded. Please refresh the page and try again.
-    </div>
+    <section class="methods-section" aria-labelledby="methods-heading">
+      <div class="section-heading">
+        <p class="eyebrow">Methods</p>
+        <h2 id="methods-heading">How these numbers were made</h2>
+      </div>
+      <div class="methods-grid">
+        <div><h3>Price scope</h3><p>Valid-price questions include sale prices from $10,000 through $5,000,000, inclusive. Q2 and the all-row portion of Q3 use every row.</p></div>
+        <div><h3>Days on market</h3><p>Days on market is contract date minus list date. Rows missing either date are excluded, not treated as zero.</p></div>
+        <div><h3>Rows and missing values</h3><p>Every listing_id remains in the analysis, including repeated street addresses. Blank dates are excluded from days-on-market calculations. Blank garage, basement, and fireplace values are treated as unknown, not as no.</p></div>
+        <div><h3>Interactive view</h3><p>The explore controls filter valid-price sales, while Q9 uses all rows with a sale date. Filter settings are stored in the page URL so a view can be shared.</p></div>
+        <div><h3>Source</h3><p>College-town home sales dataset, version 1.0 (2026), collected March 2026. Values were reported by the collection source. The calculations are reproducible from <code>data/college_town_home_sales.csv</code>.</p></div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
     <div class="container">
-      <p><strong>Source:</strong> College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
-      <p>Summary generated from <code>data/college_town_home_sales.csv</code>.</p>
+      <p><strong>CampusTown Home Sales</strong> · A static data website built with HTML, CSS, JavaScript, and reproducible Python scripts.</p>
+      <p>Source: College-town home sales dataset, version 1.0 (2026). <code>data/part1_answers.json</code> contains the Q1–Q6 derived results.</p>
     </div>
   </footer>
 </body>
