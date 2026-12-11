@@ -4,6 +4,8 @@
 
 CampusTown Home Sales is an interactive report about 35,442 completed home sales around college campuses. It answers ten questions about city prices, campus-area changes, days on market, property taxes, bedroom counts, monthly sales, and distance to campus.
 
+**[View the live site](https://mattmars3.github.io/campustown-home-sales-site/)**
+
 The site also includes filters for city, campus area, year, bedrooms, price, living area, garage, basement, and fireplace. Visitors can compare filtered results, select a location on the map, switch themes, and copy a URL containing their current filter settings.
 
 ## Run locally

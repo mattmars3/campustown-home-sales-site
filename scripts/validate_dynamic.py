@@ -60,7 +60,7 @@ def q8(rows: list[dict[str, str]], minimum: int, maximum: int) -> tuple[str, flo
     for name, group in groups.items():
         market_days = [value for row in group if (value := days(row)) is not None]
         if market_days:
-            summaries.append((name, median(market_days), len(group)))
+            summaries.append((name, median(market_days), len(market_days)))
     return min(summaries, key=lambda item: (item[1], item[0]))
 
 

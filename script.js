@@ -14,7 +14,7 @@ function barChart(items, valueKey, options = {}) {
   const width = 760;
   const rowHeight = 32;
   const left = options.left ?? 220;
-  const right = 95;
+  const right = options.right ?? 180;
   const top = 14;
   const height = top + items.length * rowHeight + 20;
   const values = items.map((item) => Number(item[valueKey]));
@@ -33,7 +33,7 @@ function barChart(items, valueKey, options = {}) {
     const barWidth = Math.max(2, scaledWidth);
     const barX = diverging && value < 0 ? zeroX - scaledWidth : (diverging ? zeroX : left);
     const label = escapeHtml(options.label ? options.label(item) : item.name || item.city || item.campus_area);
-    const formatted = escapeHtml(options.format ? options.format(value) : decimal.format(value));
+    const formatted = escapeHtml(options.format ? options.format(value, item) : decimal.format(value));
     const active = highlight.has(item.city || item.campus_area || item.name);
     return `<g class="chart-row ${active ? "is-highlighted" : ""}">
       <text x="${left - 12}" y="${y + 19}" text-anchor="end" class="chart-label">${label}</text>
@@ -85,20 +85,29 @@ function rankChart(items) {
       <line x1="${x(item.all_rows_rank)}" y1="${y + 17}" x2="${x(item.valid_price_rank)}" y2="${y + 17}" class="rank-line"></line>
       <circle cx="${x(item.all_rows_rank)}" cy="${y + 17}" r="5" class="rank-dot rank-dot-muted"></circle>
       <circle cx="${x(item.valid_price_rank)}" cy="${y + 17}" r="5" class="rank-dot"></circle>
+      <text x="${x(item.all_rows_rank)}" y="${y + 7}" text-anchor="middle" class="rank-value">${item.all_rows_rank}</text>
+      <text x="${x(item.valid_price_rank)}" y="${y + 31}" text-anchor="middle" class="rank-value">${item.valid_price_rank}</text>
     </g>`;
   }).join("");
-  return `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Rank changes between all rows and valid prices"><text x="${left}" y="10" class="axis-note">Rank 1</text><text x="${width - right}" y="10" text-anchor="end" class="axis-note">Rank ${maxRank}</text>${rows}</svg><div class="legend"><span><i class="legend-swatch muted"></i>All rows</span><span><i class="legend-swatch"></i>Valid-price rows</span></div>`;
+  return `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="All city rank changes between all rows and valid prices"><text x="${left}" y="10" class="axis-note">Rank 1</text><text x="${width - right}" y="10" text-anchor="end" class="axis-note">Rank ${maxRank}</text>${rows}</svg><div class="legend"><span><i class="legend-swatch muted"></i>All rows</span><span><i class="legend-swatch"></i>Valid-price rows</span><small>Numbers above and below each line are the two ranks.</small></div>`;
 }
 
 function answerText(q1, q2, q3, q4, q5, q6) {
   const q3Changes = q3.cities_that_change_rank.map((item) => `${item.city} (${item.rank_change > 0 ? "down" : "up"} ${Math.abs(item.rank_change)} ${Math.abs(item.rank_change) === 1 ? "place" : "places"})`).join(", ");
+  const q2Winner = q2.cities.find((item) => q2.answer.cities.includes(item.city));
+  const q4Winner = q4.campus_areas.find((item) => q4.answer.largest_increase.includes(item.campus_area));
+  const q4Decreases = q4.campus_areas.filter((item) => q4.answer.decreases.includes(item.campus_area)).map((item) => `${item.campus_area} (${percent.format(item.percent_change)}%)`).join(", ");
+  const q5Slowest = q5.campus_areas.find((item) => q5.answer.slowest.includes(item.campus_area));
+  const q5Fastest = q5.campus_areas.filter((item) => q5.answer.fastest.includes(item.campus_area));
+  const q6Highest = q6.campus_areas.find((item) => q6.answer.highest.includes(item.campus_area));
+  const q6Lowest = q6.campus_areas.find((item) => q6.answer.lowest.includes(item.campus_area));
   return [
     `<strong>${q1.answer.cities.join(" and ")}</strong> has the highest median sale price at <strong>${currency.format(q1.answer.median_sale_price)}</strong>.`,
-    `<strong>${q2.answer.cities.join(" and ")}</strong> has the largest mean-above-median gap at <strong>${decimal.format(q2.answer.gap_percent)}%</strong>.`,
+    `<strong>${q2.answer.cities.join(" and ")}</strong> has the largest mean-above-median gap at <strong>${decimal.format(q2.answer.gap_percent)}%</strong> (mean ${currency.format(q2Winner.mean_sale_price)} versus median ${currency.format(q2Winner.median_sale_price)}). A small number of high-priced sales pull the mean upward more than the median.`,
     `<strong>${q3Changes}</strong> change rank when implausible prices are excluded.`,
-    `<strong>${q4.answer.largest_increase.join(" and ")}</strong> has the largest 2024–2025 increase; decreases occurred in ${q4.answer.decreases.join(", ")}.`,
-    `The slowest campus area is <strong>${q5.answer.slowest.join(" and ")}</strong>; the fastest areas are <strong>${q5.answer.fastest.join(", ")}</strong>.`,
-    `The highest tax burden is at <strong>${q6.answer.highest.join(" and ")}</strong>; the lowest is at <strong>${q6.answer.lowest.join(" and ")}</strong>.`,
+    `<strong>${q4.answer.largest_increase.join(" and ")}</strong> has the largest 2024–2025 increase at <strong>${percent.format(q4Winner.percent_change)}%</strong>; decreases occurred in ${q4Decreases}.`,
+    `The slowest campus area is <strong>${q5.answer.slowest.join(" and ")}</strong> at <strong>${decimal.format(q5Slowest.median_days_on_market)} days</strong>; the fastest areas are <strong>${q5Fastest.map((item) => `${item.campus_area} (${decimal.format(item.median_days_on_market)} days)`).join(", ")}</strong>.`,
+    `The highest tax burden is at <strong>${q6.answer.highest.join(" and ")}</strong> at <strong>${decimal.format(q6Highest.tax_burden_percent)}%</strong>; the lowest is at <strong>${q6.answer.lowest.join(" and ")}</strong> at <strong>${decimal.format(q6Lowest.tax_burden_percent)}%</strong>.`,
   ];
 }
 
@@ -119,13 +128,19 @@ function renderQuestions(data) {
   const answers = answerText(q1, q2, q3, q4, q5, q6);
   const q1Items = q1.cities.map((item) => ({ ...item, name: item.city }));
   const q2Items = q2.cities;
+  const validRanks = new Map(q3.valid_price_rows.map((item) => [item.name, item.rank]));
+  const q3Items = q3.all_rows.map((item) => ({
+    city: item.name,
+    all_rows_rank: item.rank,
+    valid_price_rank: validRanks.get(item.name),
+  }));
   const q4Items = q4.campus_areas.map((item) => ({ ...item, name: item.campus_area }));
   const q5Items = q5.campus_areas.map((item) => ({ ...item, name: item.campus_area }));
   const q6Items = q6.campus_areas.map((item) => ({ ...item, name: item.campus_area }));
   questionList.innerHTML = [
     section(1, "Which city has the highest median sale price?", answers[0], barChart(q1Items, "median_sale_price", { format: (value) => currency.format(value), highlight: q1.answer.cities, title: "Median sale price by city" }), "Each bar shows the median sale price for one city.") ,
     section(2, "Which city’s mean is furthest above its median?", answers[1], dualBarChart(q2Items), "Bars show mean / median sale price. Q2 uses all rows, including prices outside the valid-price scope."),
-    section(3, "Which cities change rank when the price scope changes?", answers[2], rankChart(q3.cities_that_change_rank), "Only cities whose rank changes are shown. Moving right means a lower rank number was not retained."),
+    section(3, "Which cities change rank when the price scope changes?", answers[2], rankChart(q3Items), "Both complete rankings are shown for every city. The written answer identifies the cities whose positions changed."),
     section(4, "How did median sale price change from 2024 to 2025?", answers[3], barChart(q4Items, "percent_change", { format: (value) => percent.format(value) + "%", highlight: q4.answer.largest_increase, title: "Percent change in median sale price" }), "Positive bars indicate an increase; negative bars indicate a decrease."),
     section(5, "Which campus areas are slowest and fastest?", answers[4], barChart(q5Items, "median_days_on_market", { format: (value) => `${decimal.format(value)} days`, highlight: [...q5.answer.slowest, ...q5.answer.fastest], title: "Median days on market by campus area", label: (item) => item.campus_area }), "Days on market excludes rows missing either list date or contract date."),
     section(6, "What is the annual property-tax burden?", answers[5], barChart(q6Items, "tax_burden_percent", { format: (value) => `${decimal.format(value)}%`, highlight: [...q6.answer.highest, ...q6.answer.lowest], title: "Annual property tax as a percent of sale price", label: (item) => item.campus_area }), "The calculation sums annual tax and sale price after excluding invalid prices, missing tax, non-positive tax, and tax above 10% of sale price."),
@@ -150,6 +165,9 @@ const explorerState = {
   sortKey: "medianPrice",
   sortDirection: "descending",
 };
+
+let salesMap;
+let mapMarkers;
 
 const $ = (selector) => document.querySelector(selector);
 const numberValue = (value) => value === "" || value === null ? null : Number(value);
@@ -226,6 +244,13 @@ function saveUrlState() {
   Object.entries(questionState).forEach(([key, value]) => {
     if (value !== "" && value !== null && value !== undefined) params.set(key, value);
   });
+  const compareType = $("#compare-type").value;
+  const compareA = $("#compare-a").value;
+  const compareB = $("#compare-b").value;
+  if (compareType) params.set("compareType", compareType);
+  if (compareA) params.set("compareA", compareA);
+  if (compareB) params.set("compareB", compareB);
+  if (document.body.classList.contains("dark-mode")) params.set("theme", "dark");
   const url = `${window.location.pathname}${params.toString() ? `?${params}` : ""}${window.location.hash}`;
   window.history.replaceState({}, "", url);
 }
@@ -249,6 +274,8 @@ function restoreFiltersFromUrl() {
   Object.entries(questionMappings).forEach(([key, selector]) => {
     if (params.has(key)) $(selector).value = params.get(key);
   });
+  if (params.has("compare-type")) $("#compare-type").value = params.get("compare-type");
+  if (params.has("compareType")) $("#compare-type").value = params.get("compareType");
 }
 
 function updateAreaRangeLabel() {
@@ -335,6 +362,53 @@ function renderExplorer() {
   });
   saveUrlState();
   updateMapMarkers();
+  renderComparison();
+}
+
+function comparisonValues() {
+  return $("#compare-type").value === "campus"
+    ? explorerState.rows.map((row) => row.university)
+    : explorerState.rows.map(rowCity);
+}
+
+function renderComparison() {
+  const type = $("#compare-type").value;
+  const first = $("#compare-a").value;
+  const second = $("#compare-b").value;
+  const rows = filteredRows();
+  const groups = type === "campus"
+    ? [rows.filter((row) => row.university === first), rows.filter((row) => row.university === second)]
+    : [rows.filter((row) => rowCity(row) === first), rows.filter((row) => rowCity(row) === second)];
+  const cards = groups.map((group, index) => {
+    const name = index === 0 ? first : second;
+    const medianPrice = medianValue(group.map((row) => row.sale_price));
+    return `<article class="comparison-card"><span>${index === 0 ? "Location A" : "Location B"}</span><h4>${escapeHtml(name || "Choose a location")}</h4><strong>${group.length ? currency.format(medianPrice) : "—"}</strong><small>median sale price</small><strong>${group.length.toLocaleString("en-US")}</strong><small>matching sales</small></article>`;
+  });
+  $("#comparison-results").innerHTML = cards.join("");
+}
+
+function initializeComparison() {
+  const params = new URLSearchParams(window.location.search);
+  const type = params.get("compareType") === "campus" ? "campus" : "city";
+  $("#compare-type").value = type;
+  const values = [...new Set(comparisonValues().filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  ["#compare-a", "#compare-b"].forEach((selector) => fillOptions(selector, values));
+  const savedA = params.get("compareA");
+  const savedB = params.get("compareB");
+  $("#compare-a").value = values.includes(savedA) ? savedA : values[0];
+  $("#compare-b").value = values.includes(savedB) ? savedB : values[1] || values[0];
+  renderComparison();
+}
+
+function updateComparisonOptions() {
+  const values = [...new Set(comparisonValues().filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const previousA = $("#compare-a").value;
+  const previousB = $("#compare-b").value;
+  ["#compare-a", "#compare-b"].forEach((selector) => fillOptions(selector, values));
+  $("#compare-a").value = values.includes(previousA) ? previousA : values[0];
+  $("#compare-b").value = values.includes(previousB) ? previousB : values[1] || values[0];
+  renderComparison();
+  saveUrlState();
 }
 
 function renderQ7() {
@@ -343,17 +417,20 @@ function renderQ7() {
   const items = citySummaries(rows).filter((item) => item.medianPrice !== null).sort((a, b) => a.medianPrice - b.medianPrice);
   const lowest = items[0];
   $("#q7-answer").innerHTML = lowest ? `<strong>${escapeHtml(lowest.city)}</strong> has the lowest median at <strong>${currency.format(lowest.medianPrice)}</strong> (${lowest.sales} sales).` : "No sales match this bedroom count.";
-  $("#q7-chart").innerHTML = items.length ? barChart(items, "medianPrice", { format: (value) => currency.format(value), highlight: lowest ? [lowest.city] : [], title: "Median sale price by city" }) : "";
+  $("#q7-chart").innerHTML = items.length ? `<div class="mini-chart-heading">Median sale price by city <span>Sale price · sales used</span></div>${barChart(items, "medianPrice", { format: (value, item) => `${currency.format(value)} · ${item.sales.toLocaleString("en-US")} sales`, highlight: lowest ? [lowest.city] : [], title: "Q7 median sale price by city" })}` : "";
 }
 
 function renderQ8() {
   const min = Math.max(10000, numberValue($("#q8-min").value) ?? 10000);
   const max = Math.min(5000000, numberValue($("#q8-max").value) ?? 5000000);
   const rows = explorerState.rows.filter((row) => rowPriceValid(row) && row.sale_price >= min && row.sale_price <= max);
-  const items = citySummaries(rows).filter((item) => item.medianDays !== null).sort((a, b) => a.medianDays - b.medianDays);
+  const items = citySummaries(rows)
+    .filter((item) => item.medianDays !== null)
+    .map((item) => ({ ...item, usedSales: rows.filter((row) => rowCity(row) === item.city && row.days_on_market !== null).length }))
+    .sort((a, b) => a.medianDays - b.medianDays || a.city.localeCompare(b.city));
   const shortest = items[0];
-  $("#q8-answer").innerHTML = shortest ? `<strong>${escapeHtml(shortest.city)}</strong> is shortest at <strong>${decimal.format(shortest.medianDays)} days</strong> (${shortest.sales} sales).` : "No sales with both dates match this range.";
-  $("#q8-chart").innerHTML = items.length ? barChart(items, "medianDays", { format: (value) => `${decimal.format(value)} days`, highlight: shortest ? [shortest.city] : [], title: "Median days on market by city" }) : "";
+  $("#q8-answer").innerHTML = shortest ? `<strong>${escapeHtml(shortest.city)}</strong> is shortest at <strong>${decimal.format(shortest.medianDays)} days</strong> (${shortest.usedSales.toLocaleString("en-US")} sales with both dates).` : "No sales with both dates match this range.";
+  $("#q8-chart").innerHTML = items.length ? `<div class="mini-chart-heading">Median days on market by city <span>Days · sales with both dates</span></div>${barChart(items, "medianDays", { format: (value, item) => `${decimal.format(value)} days · ${item.usedSales.toLocaleString("en-US")} sales`, highlight: shortest ? [shortest.city] : [], title: "Q8 median days on market by city" })}` : "";
 }
 
 function renderQ9() {
@@ -364,7 +441,7 @@ function renderQ9() {
   const max = Math.max(...counts, 0);
   const month = max ? new Date(2000, counts.indexOf(max), 1).toLocaleString("en-US", { month: "long" }) : null;
   $("#q9-answer").innerHTML = month ? `<strong>${month}</strong> has the most sales with <strong>${max}</strong> recorded.` : "No sales match this city and year.";
-  $("#q9-chart").innerHTML = `<div class="month-chart">${counts.map((count, index) => `<div class="month-column"><span>${count}</span><i style="height:${max ? Math.max(4, count / max * 100) : 4}%"></i><small>${new Date(2000, index, 1).toLocaleString("en-US", { month: "short" })}</small></div>`).join("")}</div>`;
+  $("#q9-chart").innerHTML = `<div class="mini-chart-heading">Monthly sales count <span>Sales with a recorded sale date</span></div><div class="month-chart" aria-label="Monthly sales counts">${counts.map((count, index) => `<div class="month-column"><span>${count}</span><i style="height:${max ? Math.max(4, count / max * 100) : 4}%"></i><small>${new Date(2000, index, 1).toLocaleString("en-US", { month: "short" })}</small></div>`).join("")}</div>`;
 }
 
 function renderQ10() {
@@ -374,7 +451,15 @@ function renderQ10() {
   const rows = explorerState.rows.filter((row) => rowPriceValid(row) && row.university === campus && row.sale_price <= budget && row.beds >= beds);
   const medianMiles = medianValue(rows.map((row) => row.miles_to_campus).filter((value) => value !== null));
   $("#q10-answer").innerHTML = rows.length ? `The median distance is <strong>${decimal.format(medianMiles)} miles</strong> across <strong>${rows.length.toLocaleString("en-US")} sales</strong>.` : "No sales match these conditions.";
-  $("#q10-chart").innerHTML = rows.length ? `<div class="distance-kpi"><strong>${decimal.format(medianMiles)}</strong><span>median miles to campus</span></div>` : "";
+  if (!rows.length) { $("#q10-chart").innerHTML = ""; return; }
+  const maxDistance = Math.max(...rows.map((row) => row.miles_to_campus));
+  const binSize = 1;
+  const bins = Array.from({ length: Math.ceil(maxDistance / binSize) }, (_, index) => ({
+    label: `${index}–${index + 1}`,
+    count: rows.filter((row) => row.miles_to_campus >= index && row.miles_to_campus < index + 1).length,
+  }));
+  const maxBin = Math.max(...bins.map((bin) => bin.count), 1);
+  $("#q10-chart").innerHTML = `<div class="mini-chart-heading">Distance distribution <span>Miles to campus</span></div><div class="distance-kpi"><strong>${decimal.format(medianMiles)}</strong><span>median miles to campus</span></div><div class="distance-chart" aria-label="Distance to campus distribution">${bins.map((bin) => `<div class="distance-column"><i style="height:${Math.max(3, bin.count / maxBin * 100)}%" title="${bin.count} sales from ${bin.label} miles"></i><small>${bin.label}</small></div>`).join("")}</div>`;
 }
 
 function renderDynamicQuestions() { renderQ7(); renderQ8(); renderQ9(); renderQ10(); saveUrlState(); }
@@ -401,6 +486,7 @@ function initializeExplorer(rows) {
   if (!params.has("q9City")) $("#q9-city").value = "Gainesville, FL";
   if (!params.has("q9Year")) $("#q9-year").value = "2025";
   $("#data-status").textContent = `${data.length.toLocaleString("en-US")} rows loaded`;
+  initializeComparison();
   renderExplorer();
   renderDynamicQuestions();
   document.querySelectorAll(".control-panel select, .control-panel input").forEach((element) => element.addEventListener("input", () => {
@@ -411,10 +497,22 @@ function initializeExplorer(rows) {
     renderExplorer();
   }));
   document.querySelectorAll("#q7-beds, #q8-min, #q8-max, #q9-city, #q9-year, #q10-campus, #q10-budget, #q10-beds").forEach((element) => element.addEventListener("input", renderDynamicQuestions));
+  $("#compare-type").addEventListener("change", updateComparisonOptions);
+  document.querySelectorAll("#compare-a, #compare-b").forEach((element) => element.addEventListener("change", () => { renderComparison(); saveUrlState(); }));
   initializeMap();
 }
 
 function initializeMap() {
+  if (!window.L) {
+    $("#map-status").textContent = "The map base layer could not load. The location filter is still available above.";
+    return;
+  }
+  salesMap = window.L.map("sales-map", { scrollWheelZoom: false }).setView([39.5, -89.5], 4);
+  window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 18,
+    attribution: "&copy; OpenStreetMap contributors",
+  }).addTo(salesMap);
+  mapMarkers = window.L.layerGroup().addTo(salesMap);
   updateMapMarkers();
 }
 
@@ -432,23 +530,23 @@ function updateMapMarkers() {
     latitude: medianValue(rows.map((row) => row.latitude)),
     longitude: medianValue(rows.map((row) => row.longitude)),
   }));
-  const width = 1000;
-  const height = 500;
-  const projectX = (longitude) => ((longitude + 125) / 58) * width;
-  const projectY = (latitude) => ((49 - latitude) / 25) * height;
+  if (!salesMap || !mapMarkers) return;
+  mapMarkers.clearLayers();
   const activeCity = $("#filter-city").value;
-  const markers = locations.map((location) => {
-    const x = projectX(location.longitude);
-    const y = projectY(location.latitude);
+  locations.forEach((location) => {
     const active = !activeCity || activeCity === location.city;
-    const safeCity = escapeHtml(location.city);
-    return `<g class="location-marker ${active ? "is-active" : "is-muted"}" tabindex="0" role="button" aria-label="Select ${safeCity}" data-city="${safeCity}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><title>${safeCity} · ${location.rows.length.toLocaleString("en-US")} sales</title><circle r="${active ? 9 : 7}"></circle><text x="12" y="4">${safeCity}</text><text x="12" y="18" class="location-count">${location.rows.length.toLocaleString("en-US")} sales</text></g>`;
-  }).join("");
-  $("#sales-map").innerHTML = `<svg class="simple-map" viewBox="0 0 ${width} ${height}" role="img" aria-label="City locations across the United States"><rect class="map-background" width="${width}" height="${height}" rx="14"></rect><path class="map-grid" d="M80 80H920M80 170H920M80 260H920M80 350H920M80 440H920M170 40V460M350 40V460M530 40V460M710 40V460M890 40V460"></path><text class="map-caption" x="30" y="35">Median sale locations · longitude −125 to −67 · latitude 24 to 49</text>${markers}</svg>`;
-  document.querySelectorAll(".location-marker").forEach((marker) => {
-    const select = () => { $("#filter-city").value = marker.dataset.city; renderExplorer(); $("#sales-map").scrollIntoView({ behavior: "smooth", block: "center" }); };
-    marker.addEventListener("click", select);
-    marker.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(); } });
+    const marker = window.L.circleMarker([location.latitude, location.longitude], {
+      radius: active ? 9 : 6,
+      color: "#ffffff",
+      weight: 2,
+      fillColor: active ? "#d56442" : "#647584",
+      fillOpacity: active ? 0.95 : 0.45,
+    }).addTo(mapMarkers);
+    marker.bindTooltip(`${escapeHtml(location.city)} · ${location.rows.length.toLocaleString("en-US")} sales`, { direction: "top" });
+    marker.on("click", () => {
+      $("#filter-city").value = location.city;
+      renderExplorer();
+    });
   });
   const visible = locations.filter((location) => !activeCity || activeCity === location.city).length;
   $("#map-status").textContent = activeCityText(visible);
@@ -479,10 +577,19 @@ function setupExplorer() {
   $("#theme-toggle").addEventListener("click", () => {
     document.body.classList.toggle("dark-mode");
     const dark = document.body.classList.contains("dark-mode");
-    $("#theme-toggle").textContent = dark ? "Use light mode" : "Use dark mode";
+    updateThemeButton(dark);
     localStorage.setItem("campustown-theme", dark ? "dark" : "light");
+    saveUrlState();
   });
-  if (localStorage.getItem("campustown-theme") === "dark") $("#theme-toggle").click();
+  const theme = new URLSearchParams(window.location.search).get("theme") || localStorage.getItem("campustown-theme");
+  if (theme === "dark") $("#theme-toggle").click();
+}
+
+function updateThemeButton(dark) {
+  const button = $("#theme-toggle");
+  button.textContent = dark ? "Use light mode" : "Use dark mode";
+  button.setAttribute("aria-pressed", String(dark));
+  button.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
 }
 
 setupExplorer();

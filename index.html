@@ -8,8 +8,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.3/papaparse.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="script.js" defer></script>
 </head>
 <body>
@@ -59,27 +61,32 @@
           <label>Fireplace<select id="filter-fireplace"><option value="any">Any</option><option value="yes">Yes</option><option value="no">No</option><option value="unknown">Unknown</option></select></label>
         </div>
         <div class="range-control"><div><strong>Living area range</strong><span id="area-range-label">Any size</span></div><div class="range-inputs"><input id="filter-area-min-range" type="range" min="0" max="10000" step="100" value="0" aria-label="Minimum living area slider"><input id="filter-area-max-range" type="range" min="0" max="10000" step="100" value="10000" aria-label="Maximum living area slider"></div></div>
-        <div class="control-actions"><button id="reset-filters" type="button">Reset filters</button><button id="theme-toggle" type="button">Use dark mode</button><span id="data-status" aria-live="polite">Loading full dataset…</span></div>
+        <div class="control-actions"><button id="reset-filters" type="button">Reset filters</button><button id="theme-toggle" type="button" aria-pressed="false">Use dark mode</button><span id="data-status" aria-live="polite">Loading full dataset…</span></div>
       </div>
       <div class="results-panel">
         <div class="table-heading"><h3>Filtered sales by city</h3><span id="table-status"></span></div>
         <div class="table-wrap"><table id="results-table"><thead><tr><th><button data-sort="city">City <span class="sort-icon" aria-hidden="true"></span></button></th><th><button data-sort="sales">Sales <span class="sort-icon" aria-hidden="true"></span></button></th><th><button data-sort="medianPrice">Median sale price <span class="sort-icon" aria-hidden="true"></span></button></th><th><button data-sort="medianDays">Median days <span class="sort-icon" aria-hidden="true"></span></button></th></tr></thead><tbody><tr><td colspan="4" class="loading">Loading results…</td></tr></tbody></table></div>
       </div>
+      <div class="comparison-panel">
+        <div class="table-heading"><div><h3>Compare two locations</h3><span>Comparison uses the active exploration filters.</span></div></div>
+        <div class="comparison-controls"><label>Compare by<select id="compare-type"><option value="city">City</option><option value="campus">Campus area</option></select></label><label>Location A<select id="compare-a"></select></label><label>Location B<select id="compare-b"></select></label></div>
+        <div id="comparison-results" class="comparison-results"><p class="loading">Loading comparison…</p></div>
+      </div>
     </section>
 
     <section class="map-section" aria-labelledby="map-heading">
       <div class="section-heading"><p class="eyebrow">Location filter</p><h2 id="map-heading">Start with a place.</h2><p class="section-copy">Select a city marker to filter the exploration table and key numbers. Marker positions are the median coordinates of that city’s sales.</p></div>
-      <div id="sales-map" class="sales-map" role="img" aria-label="Map of cities in the dataset"></div>
+      <div id="sales-map" class="sales-map" role="application" aria-label="Interactive map of cities in the dataset"></div>
       <p id="map-status" class="map-status" aria-live="polite">Loading map…</p>
     </section>
 
     <section class="dynamic-section" aria-labelledby="dynamic-heading">
-      <div class="section-heading"><p class="eyebrow">Interactive questions</p><h2 id="dynamic-heading">Ask a more specific question.</h2></div>
+      <div class="section-heading"><p class="eyebrow">Q7–Q10 · Interactive questions</p><h2 id="dynamic-heading">Ask a more specific question.</h2><p class="section-copy">These four questions update when you change their controls. Q7–Q10 are separate from the fixed full-dataset questions below.</p></div>
       <div class="dynamic-grid">
-        <article class="dynamic-card"><div class="dynamic-controls"><span class="question-tag">Q7</span><label>Bedrooms<select id="q7-beds"></select></label></div><h3>Which city has the lowest median price?</h3><p id="q7-answer" class="answer">Loading…</p><div id="q7-chart" class="mini-chart"></div></article>
-        <article class="dynamic-card"><div class="dynamic-controls"><span class="question-tag">Q8</span><label>Price range<input id="q8-min" type="number" value="10000" step="1000" aria-label="Q8 minimum price"> to <input id="q8-max" type="number" value="500000" step="1000" aria-label="Q8 maximum price"></label></div><h3>Which city has the shortest median time on market?</h3><p id="q8-answer" class="answer">Loading…</p><div id="q8-chart" class="mini-chart"></div></article>
-        <article class="dynamic-card"><div class="dynamic-controls"><span class="question-tag">Q9</span><label>City<select id="q9-city"></select></label><label>Year<select id="q9-year"></select></label></div><h3>When do sales happen?</h3><p id="q9-answer" class="answer">Loading…</p><div id="q9-chart" class="mini-chart"></div></article>
-        <article class="dynamic-card"><div class="dynamic-controls"><span class="question-tag">Q10</span><label>Campus<select id="q10-campus"></select></label><label>Maximum budget<input id="q10-budget" type="number" value="400000" step="1000"></label><label>Minimum bedrooms<input id="q10-beds" type="number" value="2" min="0" step="1"></label></div><h3>How close is the selected market?</h3><p id="q10-answer" class="answer">Loading…</p><div id="q10-chart" class="mini-chart"></div></article>
+        <article class="dynamic-card"><div class="dynamic-controls"><label>Bedrooms<select id="q7-beds"></select></label></div><h3><span class="question-label">Q7</span> Which city has the lowest median price?</h3><p id="q7-answer" class="answer">Loading…</p><div id="q7-chart" class="mini-chart"></div></article>
+        <article class="dynamic-card"><div class="dynamic-controls"><label>Price range<input id="q8-min" type="number" value="10000" step="1000" aria-label="Q8 minimum price"> to <input id="q8-max" type="number" value="500000" step="1000" aria-label="Q8 maximum price"></label></div><h3><span class="question-label">Q8</span> Which city has the shortest median time on market?</h3><p id="q8-answer" class="answer">Loading…</p><div id="q8-chart" class="mini-chart"></div></article>
+        <article class="dynamic-card"><div class="dynamic-controls"><label>City<select id="q9-city"></select></label><label>Year<select id="q9-year"></select></label></div><h3><span class="question-label">Q9</span> When do sales happen?</h3><p id="q9-answer" class="answer">Loading…</p><div id="q9-chart" class="mini-chart"></div></article>
+        <article class="dynamic-card"><div class="dynamic-controls"><label>Campus<select id="q10-campus"></select></label><label>Maximum budget<input id="q10-budget" type="number" value="400000" step="1000"></label><label>Minimum bedrooms<input id="q10-beds" type="number" value="2" min="0" step="1"></label></div><h3><span class="question-label">Q10</span> How close is the selected market?</h3><p id="q10-answer" class="answer">Loading…</p><div id="q10-chart" class="mini-chart"></div></article>
       </div>
     </section>
 
@@ -103,14 +110,15 @@
         <article class="insight-card">
           <span class="question-tag">P1 · Data quality</span>
           <h3>Extreme prices matter most to means.</h3>
-          <p>The data contains 40 sales below $10,000 and 31 above $5,000,000. I treated those 71 rows as outside the valid-price scope for comparable price questions, rather than silently deleting them from every analysis. Across all 35,442 rows, the mean sale price is $509,380 while the median is $410,000. After applying the required $10,000–$5,000,000 rule to 35,371 sales, the mean falls to $500,972 while the median remains $410,000.</p>
-          <p class="coming-soon">This is why Q2 explicitly uses all rows and Q3 shows both rankings: the extreme values pull means upward and can change a city’s rank. I kept the excluded records visible in the methods discussion so the rule is reproducible rather than presenting the cleaned result as if it were the entire source. The median’s stability is useful here, but it does not make the underlying records disappear.</p>
+          <p>The data contains 40 sales below $10,000—including one recorded at $0—and 31 above $5,000,000. The largest reported sale is $81.51 million. For comparable price questions, I use the required inclusive range of $10,000 through $5,000,000. This treats extreme values as outside the analysis scope without claiming that every excluded sale is false; some high-priced sales may be legitimate luxury homes.</p>
+          <table class="insight-table"><caption>Effect of the price-scope rule</caption><thead><tr><th scope="col">Group</th><th scope="col">Sales</th><th scope="col">Mean</th><th scope="col">Median</th></tr></thead><tbody><tr><th scope="row">All rows</th><td>35,442</td><td>$509,380</td><td>$410,000</td></tr><tr><th scope="row">$10k–$5m</th><td>35,371</td><td>$500,972</td><td>$410,000</td></tr></tbody></table>
+          <p>Excluding 71 records lowers the mean by $8,408, while the median is unchanged at whole-dollar precision. That contrast shows why extreme values can distort averages more than medians. I keep all rows for questions that explicitly require them—Q2 and the all-row portion of Q3—and apply the price rule only where the instructions specify it.</p>
         </article>
         <article class="insight-card">
           <span class="question-tag">P2 · Working with an agent</span>
-          <h3>Fast drafts still need human checks.</h3>
-          <p>Using a coding agent was faster than starting with a blank pandas notebook for the first website structure: one request produced the page sections, reusable chart functions, and a Python script that writes the Q1–Q6 results. The agent also made mistakes that a notebook workflow would have exposed differently. The existing Part 1 summary used a $1,000 minimum, but the Part 2 instructions required a $10,000–$5,000,000 scope, so I had to separate the new calculations and verify the counts. Later, the dropdowns appeared empty because the page relied on an external CSV parser; that was caught in the browser and fixed with a built-in fallback parser.</p>
-          <p class="coming-soon">I prefer the coding-agent workflow for building and revising the public site, but I would still use pandas or SQL for an independent numerical check. That combination gives the agent room to handle presentation while keeping the analysis accountable.</p>
+          <h3>The agent let me focus on the viewer.</h3>
+          <p>I enjoyed using a coding agent for this project because it let me focus on how I wanted to present the information to the user rather than concentrating on the mechanical work of getting everything built. I could think about the order of the sections, which filters would be useful, how a chart should explain an answer, and how the page should feel on a phone while the agent handled much of the HTML, CSS, JavaScript, and repetitive data-processing work. That felt different from starting with a blank pandas or SQL notebook, where I would spend more time writing and debugging each analysis step before thinking about the final audience.</p>
+          <p>The workflow still required careful checking. The existing Part 1 summary used a $1,000 minimum, while this assignment required a $10,000–$5,000,000 price scope, so I regenerated and independently validated the calculations. I also caught an earlier loading problem when dropdowns appeared empty because the page depended on an external CSV parser; a built-in fallback fixed it. I prefer the coding-agent workflow for this website, combined with Python or SQL checks to keep the numbers accountable.</p>
         </article>
       </div>
     </section>
