@@ -120,6 +120,8 @@ th button[aria-sort="descending"] .sort-icon::before { border-bottom-color: tran
 .chart { display: block; width: 100%; min-width: 560px; height: auto; overflow: visible; }
 .chart-label, .chart-value, .axis-note { fill: var(--muted); font-family: "DM Sans", sans-serif; font-size: 11px; }
 .chart-value { fill: var(--ink); font-weight: 700; }
+.chart-gridline { stroke: var(--line); stroke-width: 1; }
+.chart-axis-title { fill: var(--muted); font-family: "DM Sans", sans-serif; font-size: 10px; font-weight: 700; }
 .rank-value { fill: var(--muted); font: 600 9px "DM Sans", sans-serif; }
 .chart-bar { fill: var(--teal); }
 .chart-bar-muted { fill: #b8cdca; }

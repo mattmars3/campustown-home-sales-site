@@ -1,4 +1,5 @@
 const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const compactCurrency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 });
 const decimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 const percent = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1, signDisplay: "always" });
 const questionList = document.querySelector("#question-list");
@@ -16,7 +17,8 @@ function barChart(items, valueKey, options = {}) {
   const left = options.left ?? 220;
   const right = options.right ?? 180;
   const top = 14;
-  const height = top + items.length * rowHeight + 20;
+  const plotBottom = top + items.length * rowHeight;
+  const height = plotBottom + (options.axisLabel ? 40 : 20);
   const values = items.map((item) => Number(item[valueKey]));
   const min = Math.min(...values, 0);
   const max = Math.max(...values, 1);
@@ -25,6 +27,12 @@ function barChart(items, valueKey, options = {}) {
   const scaleRange = Math.max(1, max - scaleMin);
   const plotWidth = width - left - right;
   const zeroX = left + ((0 - scaleMin) / scaleRange) * plotWidth;
+  const ticks = options.axisLabel ? Array.from({ length: 5 }, (_, index) => {
+    const value = scaleMin + (scaleRange * index) / 4;
+    const x = left + (plotWidth * index) / 4;
+    const label = options.axisFormat ? options.axisFormat(value) : decimal.format(value);
+    return `<line x1="${x}" y1="${top - 2}" x2="${x}" y2="${plotBottom - 4}" class="chart-gridline"></line><text x="${x}" y="${plotBottom + 13}" text-anchor="middle" class="axis-note">${escapeHtml(label)}</text>`;
+  }).join("") : "";
   const highlight = new Set(options.highlight ?? []);
   const rows = items.map((item, index) => {
     const value = Number(item[valueKey]);
@@ -41,9 +49,10 @@ function barChart(items, valueKey, options = {}) {
       <text x="${diverging && value < 0 ? barX - 9 : (diverging ? barX + barWidth + 9 : left + barWidth + 9)}" y="${y + 19}" text-anchor="${diverging && value < 0 ? "end" : "start"}" class="chart-value">${formatted}</text>
     </g>`;
   }).join("");
-  const axis = diverging ? `<line x1="${zeroX}" y1="0" x2="${zeroX}" y2="${height - 12}" class="zero-line"></line>` : "";
+  const axis = diverging ? `<line x1="${zeroX}" y1="${top - 2}" x2="${zeroX}" y2="${plotBottom - 4}" class="zero-line"></line>` : "";
+  const axisTitle = options.axisLabel ? `<text x="${left + plotWidth / 2}" y="${height - 4}" text-anchor="middle" class="chart-axis-title">${escapeHtml(options.axisLabel)}</text>` : "";
   const legend = highlight.size ? `<div class="legend"><span><i class="legend-swatch"></i>Answer</span><span><i class="legend-swatch muted"></i>Other results</span></div>` : "";
-  return `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(options.title || "Bar chart")}">${axis}${rows}</svg>${legend}`;
+  return `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(options.title || "Bar chart")}">${ticks}${axis}${rows}${axisTitle}</svg>${legend}`;
 }
 
 function dualBarChart(items) {
@@ -52,9 +61,15 @@ function dualBarChart(items) {
   const right = 95;
   const rowHeight = 34;
   const top = 12;
-  const height = top + items.length * rowHeight + 20;
+  const plotBottom = top + items.length * rowHeight;
+  const height = plotBottom + 40;
   const max = Math.max(...items.flatMap((item) => [item.mean_sale_price, item.median_sale_price]));
   const usable = width - left - right;
+  const ticks = Array.from({ length: 5 }, (_, index) => {
+    const value = (max * index) / 4;
+    const x = left + (usable * index) / 4;
+    return `<line x1="${x}" y1="${top - 2}" x2="${x}" y2="${plotBottom - 4}" class="chart-gridline"></line><text x="${x}" y="${plotBottom + 13}" text-anchor="middle" class="axis-note">${compactCurrency.format(value)}</text>`;
+  }).join("");
   const rows = items.map((item, index) => {
     const y = top + index * rowHeight;
     const meanWidth = item.mean_sale_price / max * usable;
@@ -66,7 +81,7 @@ function dualBarChart(items) {
       <text x="${left + Math.max(meanWidth, medianWidth) + 8}" y="${y + 20}" class="chart-value">${currency.format(item.mean_sale_price)} / ${currency.format(item.median_sale_price)}</text>
     </g>`;
   }).join("");
-  return `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="City mean and median sale prices">${rows}</svg><div class="legend"><span><i class="legend-swatch muted"></i>Mean</span><span><i class="legend-swatch"></i>Median</span></div>`;
+  return `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="City mean and median sale prices">${ticks}${rows}<text x="${left + usable / 2}" y="${height - 4}" text-anchor="middle" class="chart-axis-title">Sale price (USD)</text></svg><div class="legend"><span><i class="legend-swatch muted"></i>Mean</span><span><i class="legend-swatch"></i>Median</span></div>`;
 }
 
 function rankChart(items) {
@@ -75,7 +90,7 @@ function rankChart(items) {
   const right = 35;
   const rowHeight = 34;
   const top = 15;
-  const height = top + items.length * rowHeight + 20;
+  const height = top + items.length * rowHeight + 40;
   const maxRank = Math.max(...items.map((item) => Math.max(item.all_rows_rank, item.valid_price_rank)));
   const usable = width - left - right;
   const x = (rank) => left + ((rank - 1) / Math.max(1, maxRank - 1)) * usable;
@@ -90,7 +105,7 @@ function rankChart(items) {
       <text x="${x(item.valid_price_rank)}" y="${y + 31}" text-anchor="middle" class="rank-value">${item.valid_price_rank}</text>
     </g>`;
   }).join("");
-  return `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="All city rank changes between all rows and valid prices"><text x="${left}" y="10" class="axis-note">Rank 1</text><text x="${width - right}" y="10" text-anchor="end" class="axis-note">Rank ${maxRank}</text>${rows}</svg><div class="legend"><span><i class="legend-swatch muted"></i>All rows</span><span><i class="legend-swatch"></i>Valid-price rows</span><small>Numbers above and below each line are the two ranks.</small></div>`;
+  return `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="All city rank changes between all rows and valid prices"><text x="${left}" y="10" class="axis-note">Rank 1</text><text x="${width - right}" y="10" text-anchor="end" class="axis-note">Rank ${maxRank}</text>${rows}<text x="${left + usable / 2}" y="${height - 4}" text-anchor="middle" class="chart-axis-title">City rank (lower is better)</text></svg><div class="legend"><span><i class="legend-swatch muted"></i>All rows</span><span><i class="legend-swatch"></i>Valid-price rows</span><small>Numbers above and below each line are the two ranks.</small></div>`;
 }
 
 function answerText(q1, q2, q3, q4, q5, q6) {
@@ -139,12 +154,12 @@ function renderQuestions(data) {
   const q5Items = q5.campus_areas.map((item) => ({ ...item, name: item.campus_area }));
   const q6Items = q6.campus_areas.map((item) => ({ ...item, name: item.campus_area }));
   questionList.innerHTML = [
-    section(1, "Which city has the highest median sale price?", answers[0], barChart(q1Items, "median_sale_price", { format: (value) => currency.format(value), highlight: q1.answer.cities, title: "Median sale price by city" }), "Each bar shows the median sale price for one city.") ,
+    section(1, "Which city has the highest median sale price?", answers[0], barChart(q1Items, "median_sale_price", { format: (value) => currency.format(value), axisFormat: (value) => compactCurrency.format(value), axisLabel: "Median sale price (USD)", highlight: q1.answer.cities, title: "Median sale price by city" }), "Each bar shows the median sale price for one city.") ,
     section(2, "Which city’s mean is furthest above its median?", answers[1], dualBarChart(q2Items), "Bars show mean / median sale price. Q2 uses all rows, including prices outside the valid-price scope."),
     section(3, "Which cities change rank when the price scope changes?", answers[2], rankChart(q3Items), "Both complete rankings are shown for every city. The written answer identifies the cities whose positions changed."),
-    section(4, "How did median sale price change from 2024 to 2025?", answers[3], barChart(q4Items, "percent_change", { format: (value) => percent.format(value) + "%", highlight: q4.answer.largest_increase, title: "Percent change in median sale price" }), "Positive bars indicate an increase; negative bars indicate a decrease."),
-    section(5, "Which campus areas are slowest and fastest?", answers[4], barChart(q5Items, "median_days_on_market", { format: (value) => `${decimal.format(value)} days`, highlight: [...q5.answer.slowest, ...q5.answer.fastest], title: "Median days on market by campus area", label: (item) => item.campus_area }), "Days on market excludes rows missing either list date or contract date."),
-    section(6, "What is the annual property-tax burden?", answers[5], barChart(q6Items, "tax_burden_percent", { format: (value) => `${decimal.format(value)}%`, highlight: [...q6.answer.highest, ...q6.answer.lowest], title: "Annual property tax as a percent of sale price", label: (item) => item.campus_area }), "The calculation sums annual tax and sale price after excluding invalid prices, missing tax, non-positive tax, and tax above 10% of sale price."),
+    section(4, "How did median sale price change from 2024 to 2025?", answers[3], barChart(q4Items, "percent_change", { format: (value) => percent.format(value) + "%", axisFormat: (value) => `${decimal.format(value)}%`, axisLabel: "Change in median sale price (%)", highlight: q4.answer.largest_increase, title: "Percent change in median sale price" }), "Positive bars indicate an increase; negative bars indicate a decrease."),
+    section(5, "Which campus areas are slowest and fastest?", answers[4], barChart(q5Items, "median_days_on_market", { format: (value) => `${decimal.format(value)} days`, axisFormat: (value) => `${decimal.format(value)}`, axisLabel: "Median days on market (days)", highlight: [...q5.answer.slowest, ...q5.answer.fastest], title: "Median days on market by campus area", label: (item) => item.campus_area }), "Days on market excludes rows missing either list date or contract date."),
+    section(6, "What is the annual property-tax burden?", answers[5], barChart(q6Items, "tax_burden_percent", { format: (value) => `${decimal.format(value)}%`, axisFormat: (value) => `${decimal.format(value)}%`, axisLabel: "Annual tax as a share of sale price (%)", highlight: [...q6.answer.highest, ...q6.answer.lowest], title: "Annual property tax as a percent of sale price", label: (item) => item.campus_area }), "The calculation sums annual tax and sale price after excluding invalid prices, missing tax, non-positive tax, and tax above 10% of sale price."),
   ].join("");
 }
 
@@ -418,7 +433,7 @@ function renderQ7() {
   const items = citySummaries(rows).filter((item) => item.medianPrice !== null).sort((a, b) => a.medianPrice - b.medianPrice);
   const lowest = items[0];
   $("#q7-answer").innerHTML = lowest ? `<strong>${escapeHtml(lowest.city)}</strong> has the lowest median at <strong>${currency.format(lowest.medianPrice)}</strong> (${lowest.sales} sales).` : "No sales match this bedroom count.";
-  $("#q7-chart").innerHTML = items.length ? `<div class="mini-chart-heading">Median sale price by city <span>Sale price · sales used</span></div>${barChart(items, "medianPrice", { format: (value, item) => `${currency.format(value)} · ${item.sales.toLocaleString("en-US")} sales`, highlight: lowest ? [lowest.city] : [], title: "Q7 median sale price by city" })}` : "";
+  $("#q7-chart").innerHTML = items.length ? `<div class="mini-chart-heading">Median sale price by city <span>Sale price · sales used</span></div>${barChart(items, "medianPrice", { format: (value, item) => `${currency.format(value)} · ${item.sales.toLocaleString("en-US")} sales`, axisFormat: (value) => compactCurrency.format(value), axisLabel: "Median sale price (USD)", highlight: lowest ? [lowest.city] : [], title: "Q7 median sale price by city" })}` : "";
 }
 
 function renderQ8() {
@@ -431,7 +446,7 @@ function renderQ8() {
     .sort((a, b) => a.medianDays - b.medianDays || a.city.localeCompare(b.city));
   const shortest = items[0];
   $("#q8-answer").innerHTML = shortest ? `<strong>${escapeHtml(shortest.city)}</strong> is shortest at <strong>${decimal.format(shortest.medianDays)} days</strong> (${shortest.usedSales.toLocaleString("en-US")} sales with both dates).` : "No sales with both dates match this range.";
-  $("#q8-chart").innerHTML = items.length ? `<div class="mini-chart-heading">Median days on market by city <span>Days · sales with both dates</span></div>${barChart(items, "medianDays", { format: (value, item) => `${decimal.format(value)} days · ${item.usedSales.toLocaleString("en-US")} sales`, highlight: shortest ? [shortest.city] : [], title: "Q8 median days on market by city" })}` : "";
+  $("#q8-chart").innerHTML = items.length ? `<div class="mini-chart-heading">Median days on market by city <span>Days · sales with both dates</span></div>${barChart(items, "medianDays", { format: (value, item) => `${decimal.format(value)} days · ${item.usedSales.toLocaleString("en-US")} sales`, axisFormat: (value) => decimal.format(value), axisLabel: "Median days on market (days)", highlight: shortest ? [shortest.city] : [], title: "Q8 median days on market by city" })}` : "";
 }
 
 function renderQ9() {
@@ -442,7 +457,7 @@ function renderQ9() {
   const max = Math.max(...counts, 0);
   const month = max ? new Date(2000, counts.indexOf(max), 1).toLocaleString("en-US", { month: "long" }) : null;
   $("#q9-answer").innerHTML = month ? `<strong>${month}</strong> has the most sales with <strong>${max}</strong> recorded.` : "No sales match this city and year.";
-  $("#q9-chart").innerHTML = `<div class="mini-chart-heading">Monthly sales count <span>Sales with a recorded sale date</span></div><div class="month-chart" aria-label="Monthly sales counts">${counts.map((count, index) => `<div class="month-column"><span>${count}</span><i style="height:${max ? Math.max(4, count / max * 100) : 4}%"></i><small>${new Date(2000, index, 1).toLocaleString("en-US", { month: "short" })}</small></div>`).join("")}</div>`;
+  $("#q9-chart").innerHTML = `<div class="mini-chart-heading">Monthly sales count <span>Sales per month · recorded sale dates</span></div><div class="month-chart" aria-label="Monthly sales counts">${counts.map((count, index) => `<div class="month-column"><span>${count}</span><i style="height:${max ? Math.max(4, count / max * 100) : 4}%"></i><small>${new Date(2000, index, 1).toLocaleString("en-US", { month: "short" })}</small></div>`).join("")}</div>`;
 }
 
 function renderQ10() {
@@ -460,7 +475,7 @@ function renderQ10() {
     count: rows.filter((row) => row.miles_to_campus >= index && row.miles_to_campus < index + 1).length,
   }));
   const maxBin = Math.max(...bins.map((bin) => bin.count), 1);
-  $("#q10-chart").innerHTML = `<div class="mini-chart-heading">Distance distribution <span>Miles to campus</span></div><div class="distance-kpi"><strong>${decimal.format(medianMiles)}</strong><span>median miles to campus</span></div><div class="distance-chart" aria-label="Distance to campus distribution">${bins.map((bin) => `<div class="distance-column"><i style="height:${Math.max(3, bin.count / maxBin * 100)}%" title="${bin.count} sales from ${bin.label} miles"></i><small>${bin.label}</small></div>`).join("")}</div>`;
+  $("#q10-chart").innerHTML = `<div class="mini-chart-heading">Distance distribution <span>Miles to campus · sales per 1-mile band</span></div><div class="distance-kpi"><strong>${decimal.format(medianMiles)}</strong><span>median miles to campus</span></div><div class="distance-chart" aria-label="Distance to campus distribution">${bins.map((bin) => `<div class="distance-column"><i style="height:${Math.max(3, bin.count / maxBin * 100)}%" title="${bin.count} sales from ${bin.label} miles"></i><small>${bin.label}</small></div>`).join("")}</div>`;
 }
 
 function renderDynamicQuestions() { renderQ7(); renderQ8(); renderQ9(); renderQ10(); saveUrlState(); }

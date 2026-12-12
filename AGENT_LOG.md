@@ -71,3 +71,9 @@ Copy this outline for each entry:
 - **Asked:** "Review the design and make changes that can improve the quality of the site or design. These changes can be small, but must satisfy the three design rounds. Be clear in your commit messages that these are design rounds."
 - **Agent produced:** Muted non-answer bars in highlighted bar charts and added a legend that distinguishes the answer from other results.
 - **Checked or changed:** Ran `node --check script.js` and `git diff --check`; both passed. Review by opening the Q1, Q4–Q8 charts in light and dark mode.
+
+## 2026-12-12: Design round 2 — label chart scales
+
+- **Asked:** "Review the design and make changes that can improve the quality of the site or design. These changes can be small, but must satisfy the three design rounds. Be clear in your commit messages that these are design rounds."
+- **Agent produced:** Added gridlines, formatted scale ticks, and explicit axis titles to bar, comparison, and rank charts. Clarified the measures shown in the monthly and distance charts.
+- **Checked or changed:** Ran `node --check script.js` and `git diff --check`; both passed. Review charts Q1–Q10 in light and dark mode.
