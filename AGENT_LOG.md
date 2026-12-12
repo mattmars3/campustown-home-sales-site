@@ -83,3 +83,15 @@ Copy this outline for each entry:
 - **Asked:** "Review the design and make changes that can improve the quality of the site or design. These changes can be small, but must satisfy the three design rounds. Be clear in your commit messages that these are design rounds."
 - **Agent produced:** Made full and mini charts horizontally scrollable, keyboard-focusable regions with descriptive labels; reserved room for comparison-chart value labels, added responsive distance-chart width, subtle button feedback, and reduced-motion support.
 - **Checked or changed:** `node --check script.js`, `git diff --check`, and `python scripts/validate_dynamic.py` passed. Review by tabbing to charts and viewing Q1–Q10 at a phone-width viewport.
+
+## 2026-12-12: Report tied dynamic answers and clarify Q3 scope wording
+
+- **Asked:** "Ensure that you report ties. Implement that changes, additionally, fix the q3 wording. Next we will check the phone layout and q5 price scope."
+- **Agent produced:** Updated Q7–Q9 to list tied winners/months and highlight each tied result; revised Q3 wording to describe the stated price scope rather than label excluded sales implausible.
+- **Checked or changed:** `node --check script.js`, `python scripts/validate_dynamic.py`, and `git diff --check` passed. Confirmed the data's Q8 default-range tie (Champaign and Madison, 6 days) and Q9 tie (Davis, CA in 2025: April and June, 41 sales each).
+
+## 2026-12-12: Apply Q5 price scope and extend P1 insight
+
+- **Asked:** "The phone layout looks good, but review any spots you view as problematic. I didn't have to do any sideways scrolling. Make sure that the q5 price scope is proper. Extend the wording a bit for P1 insight as well."
+- **Agent produced:** Applied the inclusive valid-price rule to Q5's days-on-market calculation and regenerated `data/part1_answers.json`. Clarified the Q5 chart note and extended the P1 explanation to 181 prose words. Left the phone layout unchanged after reviewing its responsive CSS.
+- **Checked or changed:** `node --check script.js`, `python scripts/validate_dynamic.py`, and `git diff --check` passed. Independently recomputed Q5 from the CSV and verified the medians and valid-price sample counts for all 11 campus areas; counted P1 prose at 181 words.

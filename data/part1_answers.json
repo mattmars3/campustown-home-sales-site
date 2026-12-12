@@ -547,7 +547,7 @@
         {
           "campus_area": "Purdue University",
           "median_days_on_market": 10,
-          "sales": 3897
+          "sales": 3896
         },
         {
           "campus_area": "The Pennsylvania State University",
@@ -562,7 +562,7 @@
         {
           "campus_area": "The University of North Carolina at Chapel Hill",
           "median_days_on_market": 10,
-          "sales": 2411
+          "sales": 2408
         },
         {
           "campus_area": "University of California, Davis",
@@ -577,7 +577,7 @@
         {
           "campus_area": "University of Georgia",
           "median_days_on_market": 27,
-          "sales": 2279
+          "sales": 2278
         },
         {
           "campus_area": "University of Illinois Urbana-Champaign",
@@ -587,12 +587,12 @@
         {
           "campus_area": "University of Michigan",
           "median_days_on_market": 7,
-          "sales": 2450
+          "sales": 2448
         },
         {
           "campus_area": "University of Virginia",
           "median_days_on_market": 7,
-          "sales": 2056
+          "sales": 2049
         },
         {
           "campus_area": "University of Wisconsin-Madison",

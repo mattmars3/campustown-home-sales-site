@@ -120,7 +120,7 @@ function answerText(q1, q2, q3, q4, q5, q6) {
   return [
     `<strong>${q1.answer.cities.join(" and ")}</strong> has the highest median sale price at <strong>${currency.format(q1.answer.median_sale_price)}</strong>.`,
     `<strong>${q2.answer.cities.join(" and ")}</strong> has the largest mean-above-median gap at <strong>${decimal.format(q2.answer.gap_percent)}%</strong> (mean ${currency.format(q2Winner.mean_sale_price)} versus median ${currency.format(q2Winner.median_sale_price)}). A small number of high-priced sales pull the mean upward more than the median.`,
-    `<strong>${q3Changes}</strong> change rank when implausible prices are excluded.`,
+    `<strong>${q3Changes}</strong> change rank when prices outside the $10,000–$5,000,000 analysis scope are excluded.`,
     `<strong>${q4.answer.largest_increase.join(" and ")}</strong> has the largest 2024–2025 increase at <strong>${percent.format(q4Winner.percent_change)}%</strong>; decreases occurred in ${q4Decreases}.`,
     `The slowest campus area is <strong>${q5.answer.slowest.join(" and ")}</strong> at <strong>${decimal.format(q5Slowest.median_days_on_market)} days</strong>; the fastest areas are <strong>${q5Fastest.map((item) => `${item.campus_area} (${decimal.format(item.median_days_on_market)} days)`).join(", ")}</strong>.`,
     `The highest tax burden is at <strong>${q6.answer.highest.join(" and ")}</strong> at <strong>${decimal.format(q6Highest.tax_burden_percent)}%</strong>; the lowest is at <strong>${q6.answer.lowest.join(" and ")}</strong> at <strong>${decimal.format(q6Lowest.tax_burden_percent)}%</strong>.`,
@@ -158,7 +158,7 @@ function renderQuestions(data) {
     section(2, "Which city’s mean is furthest above its median?", answers[1], dualBarChart(q2Items), "Bars show mean / median sale price. Q2 uses all rows, including prices outside the valid-price scope."),
     section(3, "Which cities change rank when the price scope changes?", answers[2], rankChart(q3Items), "Both complete rankings are shown for every city. The written answer identifies the cities whose positions changed."),
     section(4, "How did median sale price change from 2024 to 2025?", answers[3], barChart(q4Items, "percent_change", { format: (value) => percent.format(value) + "%", axisFormat: (value) => `${decimal.format(value)}%`, axisLabel: "Change in median sale price (%)", highlight: q4.answer.largest_increase, title: "Percent change in median sale price" }), "Positive bars indicate an increase; negative bars indicate a decrease."),
-    section(5, "Which campus areas are slowest and fastest?", answers[4], barChart(q5Items, "median_days_on_market", { format: (value) => `${decimal.format(value)} days`, axisFormat: (value) => `${decimal.format(value)}`, axisLabel: "Median days on market (days)", highlight: [...q5.answer.slowest, ...q5.answer.fastest], title: "Median days on market by campus area", label: (item) => item.campus_area }), "Days on market excludes rows missing either list date or contract date."),
+    section(5, "Which campus areas are slowest and fastest?", answers[4], barChart(q5Items, "median_days_on_market", { format: (value) => `${decimal.format(value)} days`, axisFormat: (value) => `${decimal.format(value)}`, axisLabel: "Median days on market (days)", highlight: [...q5.answer.slowest, ...q5.answer.fastest], title: "Median days on market by campus area", label: (item) => item.campus_area }), "Q5 uses valid-price sales and excludes rows missing either list date or contract date."),
     section(6, "What is the annual property-tax burden?", answers[5], barChart(q6Items, "tax_burden_percent", { format: (value) => `${decimal.format(value)}%`, axisFormat: (value) => `${decimal.format(value)}%`, axisLabel: "Annual tax as a share of sale price (%)", highlight: [...q6.answer.highest, ...q6.answer.lowest], title: "Annual property tax as a percent of sale price", label: (item) => item.campus_area }), "The calculation sums annual tax and sale price after excluding invalid prices, missing tax, non-positive tax, and tax above 10% of sale price."),
   ].join("");
 }
@@ -193,6 +193,11 @@ const medianValue = (values) => {
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 };
+const joinList = (values) => values.length < 2
+  ? (values[0] ?? "")
+  : values.length === 2
+    ? `${values[0]} and ${values[1]}`
+    : `${values.slice(0, -1).join(", ")}, and ${values[values.length - 1]}`;
 const rowPriceValid = (row) => row.sale_price >= 10000 && row.sale_price <= 5000000;
 const rowDays = (row) => row.list_date && row.contract_date
   ? Math.round((new Date(`${row.contract_date}T00:00:00`) - new Date(`${row.list_date}T00:00:00`)) / 86400000)
@@ -431,9 +436,12 @@ function renderQ7() {
   const beds = Number($("#q7-beds").value);
   const rows = explorerState.rows.filter((row) => rowPriceValid(row) && row.beds === beds);
   const items = citySummaries(rows).filter((item) => item.medianPrice !== null).sort((a, b) => a.medianPrice - b.medianPrice);
-  const lowest = items[0];
-  $("#q7-answer").innerHTML = lowest ? `<strong>${escapeHtml(lowest.city)}</strong> has the lowest median at <strong>${currency.format(lowest.medianPrice)}</strong> (${lowest.sales} sales).` : "No sales match this bedroom count.";
-  $("#q7-chart").innerHTML = items.length ? `<div class="mini-chart-heading">Median sale price by city <span>Sale price · sales used</span></div>${barChart(items, "medianPrice", { format: (value, item) => `${currency.format(value)} · ${item.sales.toLocaleString("en-US")} sales`, axisFormat: (value) => compactCurrency.format(value), axisLabel: "Median sale price (USD)", highlight: lowest ? [lowest.city] : [], title: "Q7 median sale price by city" })}` : "";
+  const lowestPrice = items[0]?.medianPrice;
+  const lowest = items.filter((item) => item.medianPrice === lowestPrice);
+  const lowestNames = joinList(lowest.map((item) => escapeHtml(item.city)));
+  const lowestSales = lowest.map((item) => `${escapeHtml(item.city)}: ${item.sales.toLocaleString("en-US")} sales`).join("; ");
+  $("#q7-answer").innerHTML = lowest.length ? `<strong>${lowestNames}</strong> ${lowest.length > 1 ? "tie for" : "has"} the lowest median at <strong>${currency.format(lowestPrice)}</strong>. Sales used: ${lowestSales}.` : "No sales match this bedroom count.";
+  $("#q7-chart").innerHTML = items.length ? `<div class="mini-chart-heading">Median sale price by city <span>Sale price · sales used</span></div>${barChart(items, "medianPrice", { format: (value, item) => `${currency.format(value)} · ${item.sales.toLocaleString("en-US")} sales`, axisFormat: (value) => compactCurrency.format(value), axisLabel: "Median sale price (USD)", highlight: lowest.map((item) => item.city), title: "Q7 median sale price by city" })}` : "";
 }
 
 function renderQ8() {
@@ -444,9 +452,12 @@ function renderQ8() {
     .filter((item) => item.medianDays !== null)
     .map((item) => ({ ...item, usedSales: rows.filter((row) => rowCity(row) === item.city && row.days_on_market !== null).length }))
     .sort((a, b) => a.medianDays - b.medianDays || a.city.localeCompare(b.city));
-  const shortest = items[0];
-  $("#q8-answer").innerHTML = shortest ? `<strong>${escapeHtml(shortest.city)}</strong> is shortest at <strong>${decimal.format(shortest.medianDays)} days</strong> (${shortest.usedSales.toLocaleString("en-US")} sales with both dates).` : "No sales with both dates match this range.";
-  $("#q8-chart").innerHTML = items.length ? `<div class="mini-chart-heading">Median days on market by city <span>Days · sales with both dates</span></div>${barChart(items, "medianDays", { format: (value, item) => `${decimal.format(value)} days · ${item.usedSales.toLocaleString("en-US")} sales`, axisFormat: (value) => decimal.format(value), axisLabel: "Median days on market (days)", highlight: shortest ? [shortest.city] : [], title: "Q8 median days on market by city" })}` : "";
+  const shortestDays = items[0]?.medianDays;
+  const shortest = items.filter((item) => item.medianDays === shortestDays);
+  const shortestNames = joinList(shortest.map((item) => escapeHtml(item.city)));
+  const salesUsed = shortest.map((item) => `${escapeHtml(item.city)}: ${item.usedSales.toLocaleString("en-US")} sales with both dates`).join("; ");
+  $("#q8-answer").innerHTML = shortest.length ? `<strong>${shortestNames}</strong> ${shortest.length > 1 ? "tie for the shortest" : "has the shortest"} median time on market at <strong>${decimal.format(shortestDays)} days</strong>. Sales used: ${salesUsed}.` : "No sales with both dates match this range.";
+  $("#q8-chart").innerHTML = items.length ? `<div class="mini-chart-heading">Median days on market by city <span>Days · sales with both dates</span></div>${barChart(items, "medianDays", { format: (value, item) => `${decimal.format(value)} days · ${item.usedSales.toLocaleString("en-US")} sales`, axisFormat: (value) => decimal.format(value), axisLabel: "Median days on market (days)", highlight: shortest.map((item) => item.city), title: "Q8 median days on market by city" })}` : "";
 }
 
 function renderQ9() {
@@ -455,9 +466,10 @@ function renderQ9() {
   const rows = explorerState.rows.filter((row) => rowCity(row) === city && row.sale_year === year);
   const counts = Array.from({ length: 12 }, (_, index) => rows.filter((row) => Number(row.sale_date.slice(5, 7)) === index + 1).length);
   const max = Math.max(...counts, 0);
-  const month = max ? new Date(2000, counts.indexOf(max), 1).toLocaleString("en-US", { month: "long" }) : null;
-  $("#q9-answer").innerHTML = month ? `<strong>${month}</strong> has the most sales with <strong>${max}</strong> recorded.` : "No sales match this city and year.";
-  $("#q9-chart").innerHTML = `<div class="mini-chart-heading">Monthly sales count <span>Sales per month · recorded sale dates</span></div><div class="month-chart" aria-label="Monthly sales counts">${counts.map((count, index) => `<div class="month-column"><span>${count}</span><i style="height:${max ? Math.max(4, count / max * 100) : 4}%"></i><small>${new Date(2000, index, 1).toLocaleString("en-US", { month: "short" })}</small></div>`).join("")}</div>`;
+  const peakMonths = max ? counts.map((count, index) => count === max ? new Date(2000, index, 1).toLocaleString("en-US", { month: "long" }) : null).filter(Boolean) : [];
+  $("#q9-answer").innerHTML = peakMonths.length ? `<strong>${joinList(peakMonths)}</strong> ${peakMonths.length > 1 ? "tie" : "has"} the most sales with <strong>${max.toLocaleString("en-US")}</strong>${peakMonths.length > 1 ? " each" : " recorded"}.` : "No sales match this city and year.";
+  const peakLegend = peakMonths.length ? `<div class="legend"><span><i class="legend-swatch"></i>Most sales</span></div>` : "";
+  $("#q9-chart").innerHTML = `<div class="mini-chart-heading">Monthly sales count <span>Sales per month · recorded sale dates</span></div><div class="month-chart" aria-label="Monthly sales counts">${counts.map((count, index) => `<div class="month-column ${max > 0 && count === max ? "is-highlighted" : ""}"><span>${count.toLocaleString("en-US")}</span><i style="height:${max ? Math.max(4, count / max * 100) : 4}%"></i><small>${new Date(2000, index, 1).toLocaleString("en-US", { month: "short" })}</small></div>`).join("")}</div>${peakLegend}`;
 }
 
 function renderQ10() {

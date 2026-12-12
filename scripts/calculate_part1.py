@@ -171,7 +171,7 @@ def question_4(rows: list[dict[str, str]]) -> dict[str, object]:
 def question_5(rows: list[dict[str, str]]) -> dict[str, object]:
     results = []
     for campus, group in campus_groups(rows).items():
-        days = [value for row in group if (value := days_on_market(row)) is not None]
+        days = [value for row in group if valid_price(row) and (value := days_on_market(row)) is not None]
         results.append({"campus_area": campus, "median_days_on_market": numeric_median(days), "sales": len(days)})
     available = [result for result in results if result["median_days_on_market"] is not None]
     slowest = max(result["median_days_on_market"] for result in available)
