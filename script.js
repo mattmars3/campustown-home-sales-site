@@ -58,7 +58,7 @@ function barChart(items, valueKey, options = {}) {
 function dualBarChart(items) {
   const width = 820;
   const left = 210;
-  const right = 95;
+  const right = 190;
   const rowHeight = 34;
   const top = 12;
   const plotBottom = top + items.length * rowHeight;
@@ -134,7 +134,7 @@ function section(number, title, answer, chart, note = "") {
       <h3>${title}</h3>
       <p class="answer">${answer}</p>
       ${note ? `<p class="chart-note">${note}</p>` : ""}
-      <div class="chart-wrap">${chart}</div>
+      <div class="chart-wrap" tabindex="0" role="region" aria-label="${escapeHtml(title)} chart; scroll horizontally to view the full chart">${chart}</div>
     </div>
   </article>`;
 }

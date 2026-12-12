@@ -77,3 +77,9 @@ Copy this outline for each entry:
 - **Asked:** "Review the design and make changes that can improve the quality of the site or design. These changes can be small, but must satisfy the three design rounds. Be clear in your commit messages that these are design rounds."
 - **Agent produced:** Added gridlines, formatted scale ticks, and explicit axis titles to bar, comparison, and rank charts. Clarified the measures shown in the monthly and distance charts.
 - **Checked or changed:** Ran `node --check script.js` and `git diff --check`; both passed. Review charts Q1–Q10 in light and dark mode.
+
+## 2026-12-12: Design round 3 — improve chart scrolling and interaction polish
+
+- **Asked:** "Review the design and make changes that can improve the quality of the site or design. These changes can be small, but must satisfy the three design rounds. Be clear in your commit messages that these are design rounds."
+- **Agent produced:** Made full and mini charts horizontally scrollable, keyboard-focusable regions with descriptive labels; reserved room for comparison-chart value labels, added responsive distance-chart width, subtle button feedback, and reduced-motion support.
+- **Checked or changed:** `node --check script.js`, `git diff --check`, and `python scripts/validate_dynamic.py` passed. Review by tabbing to charts and viewing Q1–Q10 at a phone-width viewport.
