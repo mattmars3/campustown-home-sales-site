@@ -65,3 +65,9 @@ Copy this outline for each entry:
 - **Asked:** "Let's start with a simple option first and see how it works."
 - **Agent produced:** Added a dark-mode CSS filter to the Leaflet tile layer so the underlying map changes appearance without changing the map implementation or markers.
 - **Checked or changed:** Limited the filter to `.leaflet-tile-pane`, leaving markers, controls, tooltips, and attribution unaffected. This can be visually reviewed by switching themes in the browser.
+
+## 2026-12-12: Design round 1 — strengthen chart answer highlights
+
+- **Asked:** "Review the design and make changes that can improve the quality of the site or design. These changes can be small, but must satisfy the three design rounds. Be clear in your commit messages that these are design rounds."
+- **Agent produced:** Muted non-answer bars in highlighted bar charts and added a legend that distinguishes the answer from other results.
+- **Checked or changed:** Ran `node --check script.js` and `git diff --check`; both passed. Review by opening the Q1, Q4–Q8 charts in light and dark mode.

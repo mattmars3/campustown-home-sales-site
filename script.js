@@ -37,12 +37,13 @@ function barChart(items, valueKey, options = {}) {
     const active = highlight.has(item.city || item.campus_area || item.name);
     return `<g class="chart-row ${active ? "is-highlighted" : ""}">
       <text x="${left - 12}" y="${y + 19}" text-anchor="end" class="chart-label">${label}</text>
-      ${diverging ? `<rect x="${barX}" y="${y + 6}" width="${barWidth}" height="18" rx="4" class="chart-bar"></rect>` : `<rect x="${left}" y="${y + 6}" width="${barWidth}" height="18" rx="4" class="chart-bar"></rect>`}
+      ${diverging ? `<rect x="${barX}" y="${y + 6}" width="${barWidth}" height="18" rx="4" class="chart-bar ${highlight.size && !active ? "chart-bar-muted" : ""}"></rect>` : `<rect x="${left}" y="${y + 6}" width="${barWidth}" height="18" rx="4" class="chart-bar ${highlight.size && !active ? "chart-bar-muted" : ""}"></rect>`}
       <text x="${diverging && value < 0 ? barX - 9 : (diverging ? barX + barWidth + 9 : left + barWidth + 9)}" y="${y + 19}" text-anchor="${diverging && value < 0 ? "end" : "start"}" class="chart-value">${formatted}</text>
     </g>`;
   }).join("");
   const axis = diverging ? `<line x1="${zeroX}" y1="0" x2="${zeroX}" y2="${height - 12}" class="zero-line"></line>` : "";
-  return `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(options.title || "Bar chart")}">${axis}${rows}</svg>`;
+  const legend = highlight.size ? `<div class="legend"><span><i class="legend-swatch"></i>Answer</span><span><i class="legend-swatch muted"></i>Other results</span></div>` : "";
+  return `<svg class="chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(options.title || "Bar chart")}">${axis}${rows}</svg>${legend}`;
 }
 
 function dualBarChart(items) {
